@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Book App Test</title>
+</head>
+<body>
+<h1>Book App</h1>
+
+<h2>Create Book</h2>
+<input id="bookName" placeholder="Name">
+<!--<input id="balance" type="number" placeholder="Balance">-->
+<input id="min" type="number" placeholder="Min Amount">
+<input id="max" type="number" placeholder="Max Amount">
+<button onclick="createBook()">Create</button>
+
+<h2>Books</h2>
+<ul id="booksList"></ul>
+
+<script>
+  const api = 'http://localhost:8080/books';
+  let books = [];
+
+  function fetchBooks() {
+      fetch(api)
+          .then(res => res.json())
+          .then(data => {
+              books = data;
+              renderBooks();
+          });
+  }
+
+  function renderBooks() {
+      const list = document.getElementById('booksList');
+      list.innerHTML = '';
+      books.forEach(b => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+              <strong>${b.name}</strong> - Balance: ${b.balance}
+              <button onclick="deposit(${b.id})">Deposit</button>
+              <button onclick="withdraw(${b.id})">Withdraw</button>
+          `;
+          list.appendChild(li);
+      });
+  }
+
+  function createBook() {
+      const name = document.getElementById('bookName').value;
+<!--      const balance = parseInt(document.getElementById('balance').value);-->
+      const min = parseInt(document.getElementById('min').value);
+      const max = parseInt(document.getElementById('max').value);
+
+      fetch(api, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, min: min, max: max })
+      }).then(() => fetchBooks());
+  }
+
+  function deposit(id) {
+      const amount = prompt('Enter deposit amount:');
+      if (!amount) return;
+      fetch(`${api}/${id}/collect?amount=${amount}`, { method: 'POST' })
+          .then(() => fetchBooks())
+          .catch(e => alert(e));
+  }
+
+  function withdraw(id) {
+      const amount = prompt('Enter withdrawal amount:');
+      if (!amount) return;
+      fetch(`${api}/${id}/spend?amount=${amount}`, { method: 'POST' })
+          .then(() => fetchBooks())
+          .catch(e => alert(e));
+  }
+
+  // initial load
+  fetchBooks();
+</script>
+</body>
+</html>
